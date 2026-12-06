@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>万圣节纸艺小路</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1e1636; touch-action: none; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  :root { --cream: #f8eedb; --ink: #3a2418; --plum: #4a2f6a; --pumpkin: #ea7f2e; --amber: #ffc45a; }
+  .font { font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+  .hint {
+    position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%) rotate(-1deg);
+    max-width: 86vw; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.35; color: var(--ink);
+    letter-spacing: .04em; pointer-events: none; padding: 9px 16px 10px; border-radius: 6px 9px 7px 8px;
+    background: var(--cream); box-shadow: 0 3px 0 #c9a77c, 0 8px 18px rgba(20, 8, 40, .45);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .hint.hide { opacity: 0; transform: translateX(-50%) translateY(12px); }
+  /* paper note slots */
+  .hud {
+    position: fixed; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%) rotate(.6deg);
+    display: flex; gap: 7px; padding: 8px 12px; border-radius: 8px 6px 9px 7px; pointer-events: none;
+    background: var(--cream); box-shadow: 0 3px 0 #c9a77c, 0 8px 18px rgba(20, 8, 40, .45); transition: opacity .6s ease;
+  }
+  .hud.hide { opacity: 0; }
+  .slot {
+    width: 30px; height: 30px; border-radius: 50%; border: 2px dashed #c9ad8c; box-sizing: border-box;
+    display: grid; place-items: center; color: transparent; font-size: 18px; font-weight: 900;
+  }
+  .slot.on { border: 2px solid var(--plum); background: var(--amber); color: var(--plum); animation: pop .5s cubic-bezier(.3, 1.8, .5, 1); }
+  @keyframes pop { 0% { transform: scale(.2) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+  /* keepsake card */
+  .hud, .hint { z-index: 5; }
+  .keep { z-index: 10;
+    position: fixed; inset: 0; display: grid; place-items: end center; padding-bottom: max(16px, env(safe-area-inset-bottom)); box-sizing: border-box; pointer-events: none; opacity: 0;
+    background: linear-gradient(to bottom, rgba(20, 10, 40, 0) 30%, rgba(20, 10, 40, .5)); transition: opacity .7s ease;
+  }
+  .keep.show { opacity: 1; pointer-events: auto; }
+  .card {
+    position: relative; width: min(86vw, 380px); box-sizing: border-box; padding: 12px 18px 14px; text-align: center; color: var(--ink);
+    background: var(--cream); border-radius: 10px 7px 12px 8px; transform: translateY(40px) rotate(-1.5deg) scale(.9);
+    box-shadow: 0 4px 0 #c9a77c, 0 6px 0 #a98a62, 0 18px 40px rgba(10, 4, 30, .6);
+    transition: transform .8s cubic-bezier(.25, 1.6, .45, 1);
+    background-image: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, .55), transparent 40%),
+      repeating-linear-gradient(90deg, rgba(150, 110, 60, .035) 0 2px, transparent 2px 5px);
+  }
+  .keep.show .card { transform: translateY(0) rotate(-1.5deg) scale(1); }
+  .card::before {  /* torn ribbon band */
+    content: ""; position: absolute; left: -8px; right: -8px; top: 50px; height: 8px; background: var(--pumpkin);
+    clip-path: polygon(0 20%, 4% 0, 100% 10%, 97% 100%, 0 85%); opacity: .9;
+  }
+  .card .deco { display: flex; justify-content: space-between; align-items: center; height: 36px; }
+  .card h1 { margin: 12px 0 0; font-size: 23px; font-weight: 900; letter-spacing: .03em; color: var(--plum); }
+  .card .group { margin: 8px 0 2px; font-size: 19px; font-weight: 800; color: var(--pumpkin); letter-spacing: .06em; }
+  .card .date { font-size: 13px; font-weight: 700; color: #8a6a50; letter-spacing: .12em; }
+  .card ul { list-style: none; padding: 0; margin: 10px 0 12px; display: grid; gap: 5px; }
+  .card li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 12px; border-radius: 7px;
+    background: #fff8ea; box-shadow: inset 0 0 0 1.5px #ecd9b8; font-size: 15px; }
+  .card li b { font-size: 17px; font-weight: 900; color: var(--plum); white-space: nowrap; }
+  .card li span { font-weight: 700; color: var(--ink); text-align: right; }
+  .card li i { width: 12px; height: 12px; border-radius: 50%; flex: none; align-self: center; }
+  .again {
+    font: inherit; font-size: 17px; font-weight: 900; color: var(--cream); background: var(--plum); border: 0; padding: 10px 26px 11px;
+    border-radius: 9px 7px 10px 8px; box-shadow: 0 4px 0 #2a1a40; cursor: pointer; transform: rotate(.8deg); letter-spacing: .1em;
+  }
+  .again:active { transform: translateY(3px); box-shadow: 0 1px 0 #2a1a40; }
+</style>
+<script type="importmap">{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "papercraft/": "./"
+  }
+}</script>
+</head>
+<body class="font">
+<div class="hud" id="hud"><div class="slot">♪</div><div class="slot">♪</div><div class="slot">♪</div><div class="slot">♪</div><div class="slot">♪</div></div>
+<div class="hint" id="hint">按住屏幕，往前走 ✦</div>
+<div class="keep" id="keep"></div>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>
